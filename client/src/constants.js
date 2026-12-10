@@ -7,6 +7,27 @@ export const STATUSES = [
 export const STATUS_ORDER = Object.fromEntries(STATUSES.map((s, i) => [s.value, i]));
 export const statusLabel = (value) => STATUSES.find((s) => s.value === value)?.label ?? value;
 
+// Colored dot in each board column header
+export const STATUS_DOT = {
+  todo: 'bg-slate-400',
+  in_progress: 'bg-indigo-500',
+  review: 'bg-amber-500',
+  done: 'bg-emerald-500',
+};
+
+// Chart colors
+export const STATUS_COLORS = {
+  todo: '#94a3b8',
+  in_progress: '#6366f1',
+  review: '#f59e0b',
+  done: '#10b981',
+};
+export const PRIORITY_COLORS = {
+  high: '#ef4444',
+  medium: '#f59e0b',
+  low: '#10b981',
+};
+
 export const PRIORITIES = [
   { value: 'low', label: 'Low' },
   { value: 'medium', label: 'Medium' },

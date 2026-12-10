@@ -56,4 +56,7 @@ export const api = {
   updateTask: (id, body) => request(`/tasks/${id}`, send('PUT', body)),
   moveTask: (id, status, index) => request(`/tasks/${id}/move`, send('PATCH', { status, index })),
   deleteTask: (id) => request(`/tasks/${id}`, send('DELETE')),
+
+  // dashboard
+  getStats: (projectId) => request(`/stats${projectId ? `?project=${projectId}` : ''}`),
 };

@@ -2,15 +2,15 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../auth/AuthContext';
+import Board from '../components/Board';
 import Modal from '../components/Modal';
 import ProgressBar from '../components/ProgressBar';
 import RoleBadge from '../components/RoleBadge';
-import {
-  PRIORITIES, PRIORITY_STYLES, STATUSES, STATUS_ORDER,
-  cardClass, formatDate, inputClass, primaryButton, secondaryButton, today,
-} from '../constants';
+import TaskModal from '../components/TaskModal';
+import { PRIORITIES, cardClass, inputClass, primaryButton, secondaryButton, today } from '../constants';
+import { applyMove } from '../utils';
 
-const EMPTY_TASK = { title: '', priority: 'medium', assignee_id: '', due_date: '' };
+const NO_FILTERS = { search: '', priority: '', assignee: '' };
 
 function EditProjectModal({ project, onClose, onSaved }) {
   const [form, setForm] = useState({ name: project.name, description: project.description });
@@ -60,7 +60,8 @@ export default function ProjectDetail() {
   const [notice, setNotice] = useState('');
   const [editing, setEditing] = useState(false);
   const [newMember, setNewMember] = useState('');
-  const [form, setForm] = useState(EMPTY_TASK);
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const [taskModal, setTaskModal] = useState(null); // { task } to edit, or { status } to create
 
   const load = useCallback(async () => {
     try {
@@ -77,6 +78,7 @@ export default function ProjectDetail() {
 
   useEffect(() => {
     setLoading(true);
+    setFilters(NO_FILTERS);
     load();
   }, [load]);
 
@@ -94,6 +96,8 @@ export default function ProjectDetail() {
     }
   }
 
+  const refreshTasks = () => run(async () => setTasks(await api.getTasks(id)));
+
   const addMember = () =>
     run(async () => {
       const members = await api.addMember(id, Number(newMember));
@@ -110,29 +114,18 @@ export default function ProjectDetail() {
     });
   };
 
-  const addTask = (e) => {
-    e.preventDefault();
-    if (!form.title.trim()) return setNotice('Task title is required');
-    run(async () => {
-      await api.createTask(id, form);
-      setTasks(await api.getTasks(id));
-      setForm(EMPTY_TASK);
-    });
-  };
-
-  const changeStatus = (task, status) =>
-    run(async () => {
-      const updated = await api.updateTask(task.id, { status });
-      setTasks((list) => list.map((t) => (t.id === updated.id ? updated : t)));
-    });
-
-  const deleteTask = (task) => {
-    if (!window.confirm(`Delete "${task.title}"?`)) return;
-    run(async () => {
-      await api.deleteTask(task.id);
-      setTasks((list) => list.filter((t) => t.id !== task.id));
-    });
-  };
+  // Drag and drop: update the board immediately, then save. If saving fails, undo.
+  async function moveTask(taskId, status, index) {
+    const before = tasks;
+    setTasks(applyMove(tasks, taskId, status, index));
+    setNotice('');
+    try {
+      setTasks(await api.moveTask(taskId, status, index));
+    } catch (err) {
+      setTasks(before);
+      setNotice(`Could not move the task: ${err.message}`);
+    }
+  }
 
   const deleteProject = () => {
     if (!window.confirm(`Delete "${project.name}" and all of its tasks? This cannot be undone.`)) return;
@@ -152,12 +145,21 @@ export default function ProjectDetail() {
     );
   }
 
-  const sorted = [...tasks].sort(
-    (a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || a.position - b.position || a.id - b.id
-  );
-  const counts = Object.fromEntries(STATUSES.map((s) => [s.value, tasks.filter((t) => t.status === s.value).length]));
-  const available = allUsers.filter((u) => !project.members.some((m) => m.id === u.id));
   const todayStr = today();
+  const done = tasks.filter((t) => t.status === 'done').length;
+  const overdue = tasks.filter((t) => t.due_date && t.due_date < todayStr && t.status !== 'done').length;
+  const available = allUsers.filter((u) => !project.members.some((m) => m.id === u.id));
+
+  const filtersActive = Boolean(filters.search || filters.priority || filters.assignee);
+  const query = filters.search.trim().toLowerCase();
+  const visible = tasks.filter(
+    (t) =>
+      (!query || t.title.toLowerCase().includes(query)) &&
+      (!filters.priority || t.priority === filters.priority) &&
+      (!filters.assignee ||
+        (filters.assignee === 'none' ? !t.assignee_id : String(t.assignee_id) === filters.assignee))
+  );
+  const setFilter = (key) => (e) => setFilters({ ...filters, [key]: e.target.value });
 
   return (
     <div className="space-y-6">
@@ -183,15 +185,12 @@ export default function ProjectDetail() {
       {notice && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{notice}</p>}
 
       <section className={cardClass}>
-        <ProgressBar done={counts.done} total={tasks.length} />
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {STATUSES.map((s) => (
-            <div key={s.value} className="rounded-lg bg-slate-50 p-3 text-center">
-              <p className="text-2xl font-semibold">{counts[s.value]}</p>
-              <p className="text-xs text-slate-500">{s.label}</p>
-            </div>
-          ))}
-        </div>
+        <ProgressBar done={done} total={tasks.length} />
+        {overdue > 0 && (
+          <p className="mt-3 text-sm font-medium text-red-600">
+            {overdue} overdue {overdue === 1 ? 'task' : 'tasks'}
+          </p>
+        )}
       </section>
 
       <section className={cardClass}>
@@ -222,78 +221,57 @@ export default function ProjectDetail() {
         )}
       </section>
 
-      <section className={cardClass}>
-        <h3 className="mb-3 text-lg font-semibold">Tasks</h3>
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-lg font-semibold">Board</h3>
+          <button className={primaryButton} onClick={() => setTaskModal({ status: 'todo' })}>+ Add task</button>
+        </div>
 
-        <form onSubmit={addTask} className="mb-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-6">
-          <input className={`${inputClass} lg:col-span-2`} placeholder="New task title"
-            value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-          <select className={inputClass} value={form.priority}
-            onChange={(e) => setForm({ ...form, priority: e.target.value })}>
-            {PRIORITIES.map((p) => <option key={p.value} value={p.value}>{p.label} priority</option>)}
+        <div className="flex flex-wrap gap-2">
+          <input className={`${inputClass} max-w-xs`} placeholder="Search tasks..." value={filters.search}
+            onChange={setFilter('search')} />
+          <select className={`${inputClass} max-w-40`} value={filters.priority} onChange={setFilter('priority')}
+            aria-label="Filter by priority">
+            <option value="">All priorities</option>
+            {PRIORITIES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
           </select>
-          <select className={inputClass} value={form.assignee_id}
-            onChange={(e) => setForm({ ...form, assignee_id: e.target.value })}>
-            <option value="">Unassigned</option>
+          <select className={`${inputClass} max-w-48`} value={filters.assignee} onChange={setFilter('assignee')}
+            aria-label="Filter by assignee">
+            <option value="">All assignees</option>
+            <option value="none">Unassigned</option>
             {project.members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
           </select>
-          <input className={inputClass} type="date" value={form.due_date} title="Due date"
-            onChange={(e) => setForm({ ...form, due_date: e.target.value })} />
-          <button className={primaryButton}>Add task</button>
-        </form>
-
-        {sorted.length === 0 ? (
-          <p className="py-6 text-center text-slate-500">No tasks yet. Add the first one above.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b text-slate-500">
-                <tr>
-                  <th className="py-2 pr-4">Task</th>
-                  <th className="py-2 pr-4">Priority</th>
-                  <th className="py-2 pr-4">Assignee</th>
-                  <th className="py-2 pr-4">Due</th>
-                  <th className="py-2 pr-4">Status</th>
-                  {isAdmin && <th className="py-2 text-right">Actions</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {sorted.map((t) => {
-                  const overdue = t.due_date && t.due_date < todayStr && t.status !== 'done';
-                  return (
-                    <tr key={t.id} className="border-b last:border-0">
-                      <td className={`py-2 pr-4 font-medium ${t.status === 'done' ? 'text-slate-400 line-through' : ''}`}>
-                        {t.title}
-                      </td>
-                      <td className="py-2 pr-4">
-                        <span className={`rounded-full border px-2 py-0.5 text-xs ${PRIORITY_STYLES[t.priority]}`}>
-                          {t.priority}
-                        </span>
-                      </td>
-                      <td className="py-2 pr-4">{t.assignee_name || <span className="text-slate-400">Unassigned</span>}</td>
-                      <td className={`py-2 pr-4 whitespace-nowrap ${overdue ? 'font-medium text-red-600' : ''}`}>
-                        {formatDate(t.due_date) || <span className="text-slate-400">No date</span>}
-                        {overdue && ' (overdue)'}
-                      </td>
-                      <td className="py-2 pr-4">
-                        <select className="rounded-lg border border-slate-300 px-2 py-1 text-sm"
-                          value={t.status} onChange={(e) => changeStatus(t, e.target.value)}>
-                          {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-                        </select>
-                      </td>
-                      {isAdmin && (
-                        <td className="py-2 text-right">
-                          <button className="text-red-600 hover:underline" onClick={() => deleteTask(t)}>Delete</button>
-                        </td>
-                      )}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          {filtersActive && (
+            <button className={secondaryButton} onClick={() => setFilters(NO_FILTERS)}>Clear filters</button>
+          )}
+        </div>
+        {filtersActive && (
+          <p className="text-xs text-slate-500">
+            Showing {visible.length} of {tasks.length} tasks. Dragging is paused while filters are on.
+          </p>
         )}
+
+        <Board
+          tasks={visible}
+          dragDisabled={filtersActive}
+          onMove={moveTask}
+          onOpen={(task) => setTaskModal({ task })}
+          onAdd={(status) => setTaskModal({ status })}
+        />
       </section>
+
+      {taskModal && (
+        <TaskModal
+          key={taskModal.task?.id ?? `new-${taskModal.status}`}
+          task={taskModal.task}
+          defaultStatus={taskModal.status}
+          projectId={id}
+          members={project.members}
+          isAdmin={isAdmin}
+          onClose={() => setTaskModal(null)}
+          onSaved={() => { setTaskModal(null); refreshTasks(); }}
+        />
+      )}
 
       {editing && (
         <EditProjectModal

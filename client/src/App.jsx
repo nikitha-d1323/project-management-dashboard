@@ -6,6 +6,7 @@ import Register from './pages/Register';
 import Projects from './pages/Projects';
 import ProjectDetail from './pages/ProjectDetail';
 import Team from './pages/Team';
+import Dashboard from './pages/Dashboard';
 
 function NotFound() {
   return (
@@ -25,6 +26,7 @@ export default function App() {
 
       <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
         <Route path="/" element={<Projects />} />
+        <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/projects/:id" element={<ProjectDetail />} />
         <Route path="/team" element={<ProtectedRoute adminOnly><Team /></ProtectedRoute>} />
       </Route>

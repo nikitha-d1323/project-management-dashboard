@@ -20,9 +20,10 @@ export default function Layout() {
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="border-b bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <h1 className="text-lg font-bold">📋 Project Dashboard</h1>
             <nav className="flex gap-1">
+              <NavLink to="/dashboard" className={link}>Dashboard</NavLink>
               <NavLink to="/" end className={link}>Projects</NavLink>
               {user.role === 'admin' && <NavLink to="/team" className={link}>Team</NavLink>}
             </nav>
