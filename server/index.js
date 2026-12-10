@@ -29,7 +29,17 @@ if (require.main === module) {
     console.error('Missing JWT_SECRET. Add it to server/.env and restart.');
     process.exit(1);
   }
-  app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
+  app.listen(PORT, (err) => {
+    if (err) {
+      console.error(
+        err.code === 'EADDRINUSE'
+          ? `Port ${PORT} is already in use. The backend is probably already running in another terminal.`
+          : err.message
+      );
+      process.exit(1);
+    }
+    console.log(`Server running on http://localhost:${PORT}`);
+  });
 }
 
 module.exports = app;
