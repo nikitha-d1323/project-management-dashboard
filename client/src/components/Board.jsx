@@ -12,7 +12,7 @@ export default function Board({ tasks, dragDisabled, onMove, onOpen, onAdd }) {
 
   return (
     <DragDropContext onDragEnd={handleDragEnd}>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         {STATUSES.map((column) => {
           const items = tasks.filter((t) => t.status === column.value).sort(byPosition);
           return (

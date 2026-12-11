@@ -2,6 +2,11 @@
 // WARNING: this deletes ALL existing users, projects and tasks first.
 // Run from the server folder:  node seed.js
 require('dotenv').config({ quiet: true });
+
+if (process.env.NODE_ENV === 'production') {
+  console.error('Refusing to run: this script deletes every user, project and task.');
+  process.exit(1);
+}
 const bcrypt = require('bcryptjs');
 const db = require('./db');
 

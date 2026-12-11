@@ -21,7 +21,7 @@ function StatCard({ label, value, hint, tone = '' }) {
 
 function ChartCard({ title, children }) {
   return (
-    <section className={cardClass}>
+    <section className={`${cardClass} min-w-0`}>
       <h3 className="mb-3 text-lg font-semibold">{title}</h3>
       {children}
     </section>
@@ -98,7 +98,7 @@ export default function Dashboard() {
         </select>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Total tasks" value={totals.tasks} hint={`${totals.open} still open`} />
         <StatCard label="Completed" value={`${totals.completion_rate}%`} tone="text-emerald-600"
           hint={`${totals.done} of ${totals.tasks} done`} />
@@ -108,7 +108,7 @@ export default function Dashboard() {
           hint="Next 7 days" />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <ChartCard title="Tasks by status">
           {statusData.length === 0 ? <Empty /> : (
             <ResponsiveContainer width="100%" height={260}>
@@ -171,7 +171,7 @@ export default function Dashboard() {
         </ChartCard>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <ChartCard title="Overdue tasks">
           <TaskList tasks={stats.overdue_tasks} empty="Nothing overdue. Nice work!" dateClass="font-medium text-red-600" />
         </ChartCard>

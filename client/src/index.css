@@ -1,3 +1,96 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ---------- Dark mode ----------
+   Switched on by the "dark" class on <html> (see ThemeToggle and index.html). */
+
+/* Soft default border color. :where() keeps this rule's priority at zero,
+   so any border-* class on an element still wins. */
+@layer base {
+  :where(html.dark) *,
+  :where(html.dark) ::before,
+  :where(html.dark) ::after {
+    border-color: #334155;
+  }
+}
+
+html.dark { color-scheme: dark; }
+html.dark body { background-color: #0f172a; color: #e2e8f0; }
+
+/* Form controls */
+html.dark input:not([type="checkbox"]):not([type="radio"]),
+html.dark select,
+html.dark textarea {
+  background-color: #0f172a;
+  color: #e2e8f0;
+}
+html.dark ::placeholder { color: #7b8aa0; opacity: 1; }
+
+/* Surfaces */
+html.dark .bg-white { background-color: #1e293b; }
+html.dark .bg-slate-50 { background-color: #0f172a; }
+html.dark .bg-slate-100 { background-color: #162033; }
+html.dark .bg-slate-200 { background-color: #334155; }
+html.dark .bg-indigo-50 { background-color: #1e2547; }
+html.dark .hover\:bg-white:hover,
+html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-slate-200:hover { background-color: #2a3850; }
+
+/* Text */
+html.dark .text-slate-900 { color: #f1f5f9; }
+html.dark .text-slate-700,
+html.dark .text-slate-600 { color: #cbd5e1; }
+html.dark .text-slate-500 { color: #94a3b8; }
+html.dark .text-slate-400 { color: #7b8aa0; }
+html.dark .text-indigo-600,
+html.dark .hover\:text-indigo-600:hover { color: #a5b4fc; }
+html.dark .text-emerald-600 { color: #34d399; }
+html.dark .text-amber-600 { color: #fbbf24; }
+html.dark .text-red-600 { color: #f87171; }
+html.dark .placeholder\:text-slate-400::placeholder { color: #7b8aa0; }
+
+/* Borders */
+html.dark .border-slate-300 { border-color: #475569; }
+html.dark .border-slate-200 { border-color: #334155; }
+html.dark .border-red-300 { border-color: #7f1d1d; }
+
+/* Alerts and priority badges */
+html.dark .bg-red-50,
+html.dark .hover\:bg-red-50:hover { background-color: #3b1219; }
+html.dark .text-red-800,
+html.dark .text-red-700 { color: #fecaca; }
+html.dark .border-red-200 { border-color: #7f1d1d; }
+html.dark .bg-amber-50 { background-color: #3a2a0a; }
+html.dark .text-amber-800 { color: #fde68a; }
+html.dark .border-amber-200 { border-color: #78350f; }
+html.dark .bg-emerald-50 { background-color: #052e22; }
+html.dark .text-emerald-800 { color: #a7f3d0; }
+html.dark .border-emerald-200 { border-color: #065f46; }
+
+/* Role badges and avatars */
+html.dark .bg-indigo-100 { background-color: #312e81; }
+html.dark .text-indigo-700 { color: #c7d2fe; }
+html.dark .bg-emerald-100 { background-color: #064e3b; }
+html.dark .text-emerald-700 { color: #a7f3d0; }
+html.dark .bg-amber-100 { background-color: #78350f; }
+html.dark .bg-rose-100 { background-color: #881337; }
+html.dark .text-rose-700 { color: #fecdd3; }
+html.dark .bg-sky-100 { background-color: #0c4a6e; }
+html.dark .text-sky-700 { color: #bae6fd; }
+html.dark .bg-violet-100 { background-color: #4c1d95; }
+html.dark .text-violet-700 { color: #ddd6fe; }
+
+/* Charts */
+html.dark .recharts-text,
+html.dark .recharts-cartesian-axis-tick-value { fill: #cbd5e1 !important; }
+html.dark .recharts-cartesian-grid line { stroke: #334155; }
+html.dark .recharts-cartesian-axis-line,
+html.dark .recharts-cartesian-axis-tick-line { stroke: #64748b; }
+html.dark .recharts-pie-sector path { stroke: #1e293b; }
+html.dark .recharts-legend-item-text { filter: brightness(1.25); }
+html.dark .recharts-default-tooltip {
+  background-color: #0f172a !important;
+  border-color: #475569 !important;
+}
+html.dark .recharts-tooltip-cursor { fill: #94a3b8; fill-opacity: 0.12; }
